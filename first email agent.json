@@ -1,0 +1,411 @@
+{
+  "name": "first email agent",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtMinute": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -512,
+        -128
+      ],
+      "id": "0b037d8f-6d60-4e3e-90e7-8921fe97096d",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1kf_s4vrTn7JsAC0Zy_MRlaHDHiVZdh6Qseny3DsKLl8/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1kf_s4vrTn7JsAC0Zy_MRlaHDHiVZdh6Qseny3DsKLl8/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -288,
+        -128
+      ],
+      "id": "bd1b885d-a7da-439f-ab80-271df46450df",
+      "name": "Get row",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "nr8y7g5x2nZ8iP3N",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a B2B cold email assistant.\n\nInput:\n- {{ $json.Email }}\n- {{ $json.Category }}\n\nRules:\n- You know the business category\n- You do NOT know name, role, or company\n- Do not assume personal details\n- Keep the email concise and professional\n\nTask:\nWrite a cold email offering AI automation services tailored to the given {{ $json.Category }} category.\n\nFormatting requirements:\n- Start with a greeting: \"Hi,\"\n- Short opening paragraph (4–5 lines)\n- Include a bullet list with 3–4 clear benefits\n- Bullets must be simple and operational\n- End with a soft call-to-action question\n- Use the following professional sign-off format:\nAdnan Ahmed\nBusiness Development Executive\n\nJSON format:\n{\n  \"subject\": \"string\",\n  \"body\": \"string\"\n}\n",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        160,
+        -128
+      ],
+      "id": "3b238f42-f7f8-44e5-91be-584909dc8c3f",
+      "name": "AI Agent",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Get row').item.json.Email }}",
+        "subject": "={{ $json.output.subject }}",
+        "message": "={{ $json.output.body }}",
+        "options": {
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {}
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        944,
+        -128
+      ],
+      "id": "e34e52ce-4c2a-4bc5-a09f-b997cf385633",
+      "name": "Send a message",
+      "webhookId": "0c00bb95-d241-48a6-ba4d-6562a3f28304",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "bfbry4zUvpCIZUZT",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        176,
+        96
+      ],
+      "id": "225d392b-a273-46f1-b2a2-e2ce258f8da5",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "1V0Hz9vdSd1SfNJN",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"subject\": {\n      \"type\": \"string\",\n      \"description\": \"Email subject line\"\n    },\n    \"body\": {\n      \"type\": \"string\",\n      \"description\": \"Email body content\"\n    }\n  },\n  \"required\": [\"subject\", \"body\"]\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        304,
+        96
+      ],
+      "id": "aef10cce-0f44-43ee-911e-df8bcbb225e1",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1kf_s4vrTn7JsAC0Zy_MRlaHDHiVZdh6Qseny3DsKLl8/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1kf_s4vrTn7JsAC0Zy_MRlaHDHiVZdh6Qseny3DsKLl8/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email": "={{ $('Get row').item.json.Email }}",
+            "Status": "\"Sent\"",
+            "Send Date": "={{ $now }}",
+            "AI subject": "={{ $('AI Agent').item.json.output.subject }}",
+            "AI body": "={{ $('AI Agent').item.json.output.body }}"
+          },
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Send Date",
+              "displayName": "Send Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "AI subject",
+              "displayName": "AI subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "AI body",
+              "displayName": "AI body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1168,
+        -128
+      ],
+      "id": "e4af16a6-55c6-431b-acd3-3d0e36844dba",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "nr8y7g5x2nZ8iP3N",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "maxItems": 3
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        -128
+      ],
+      "id": "d18d305f-8c1e-4e6d-98c2-3dedffe89417",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get all input items\nconst items = $input.all();\n\nconst output = items.map(item => {\n  let body = item.json.output.body;\n\n  // Split text into paragraphs based on double line breaks\n  body = body\n    .split(/\\n\\s*\\n/)\n    .map(p => p.trim())\n    .map(p => {\n      // Check if the paragraph contains bullets\n      if (p.includes('*')) {\n        // Split by * and remove empty strings\n        const items = p.split('*').filter(i => i.trim() !== '');\n        // Wrap each item in <li> and the whole list in <ul>\n        return `<ul>${items.map(i => `<li>${i.trim()}</li>`).join('')}</ul>`;\n      } else {\n        // Normal paragraph\n        return `<p>${p}</p>`;\n      }\n    })\n    .join('');\n\n  // Assign the formatted body back\n  item.json.output.body = body;\n\n  return item.json; // Return the full JSON for this item\n});\n\nreturn output;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        -128
+      ],
+      "id": "807e2f35-ec3c-4e34-a123-e114294214a6",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1rmw9o6tFqrdxxm7sQBYnwJ_IPSaMedal",
+          "mode": "list",
+          "cachedResultName": "01 Big data.png",
+          "cachedResultUrl": "https://drive.google.com/file/d/1rmw9o6tFqrdxxm7sQBYnwJ_IPSaMedal/view?usp=drivesdk"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        720,
+        -128
+      ],
+      "id": "3463546d-9bb4-4fb4-bf24-479759c1f1c5",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "865l3nViZ22MYH80",
+          "name": "Google Drive OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "05d85537-a15a-4c44-bf48-eed6ba6cc2eb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "076cb2dd4a76847d795fbfef51e4e36bea66930698a7a949a40dae977cdcfd10"
+  },
+  "id": "YxxMmpCGWDHSalru",
+  "tags": []
+}
